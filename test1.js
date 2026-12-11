@@ -1,2 +1,6 @@
-
-let b = `Hello ${name;
+a == b & c;
+a & b ^ c;
+a ^ b | c;
+a & b == c;
+a && b | c;
+a || b && c;
