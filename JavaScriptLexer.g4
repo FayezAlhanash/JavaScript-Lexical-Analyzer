@@ -64,6 +64,7 @@ PACKAGE: 'package';
 PRIVATE: 'private';
 PROTECTED: 'protected';
 PUBLIC: 'public';
+ASYNC: 'async';
 // KEYWORD
 //     : 'break' | 'case' | 'catch' | 'class' | 'const' | 'continue'
 //     | 'debugger' | 'default' | 'delete' | 'do' | 'else' | 'enum'
