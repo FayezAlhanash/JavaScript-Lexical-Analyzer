@@ -6,8 +6,48 @@ options {
 }
 
 program
-    : (expression SEMICOLON)* EOF
+    : statement* EOF
     ;
+
+statement
+    :functionDeclaration
+    | yieldStatement
+    | returnStatement
+    | expression SEMICOLON
+    ;
+
+functionDeclaration
+    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER
+      LPAREN formalParameterList? RPAREN
+      functionBody
+    ;
+
+formalParameterList
+    : restParameter
+    | formalParameter (COMMA formalParameter)* (COMMA restParameter | COMMA)?
+    ;
+
+formalParameter
+    : IDENTIFIER (ASSIGN expression)?
+    ;
+
+restParameter
+    : SPREAD IDENTIFIER
+    ;
+
+functionBody
+    : LBRACE statement* RBRACE
+    ;
+
+
+yieldStatement
+    : YIELD MULTIPLY? expression? SEMICOLON
+    ;
+
+returnStatement
+    : RETURN expression? SEMICOLON
+    ;
+
 
 expression
     : literal                                                                       # LiteralExpr
