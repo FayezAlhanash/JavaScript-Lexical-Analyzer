@@ -10,12 +10,63 @@ program
     ;
 
 statement
-    :functionDeclaration
+    : functionDeclaration
     | yieldStatement
     | returnStatement
+    | block
+    | ifStatement
+    | whileStatement
+    | doWhileStatement
+    | forStatement
+    | switchStatement
+    | breakStatement
+    | continueStatement
+    | emptyStatement
     | expression SEMICOLON
     ;
 
+// ===== Control Flow & Blocks  =====
+block
+    : LBRACE statement* RBRACE
+    ;
+ifStatement
+    : IF LPAREN expression RPAREN statement (ELSE statement)?
+    ;
+whileStatement
+    : WHILE LPAREN expression RPAREN statement
+    ;
+doWhileStatement
+    : DO statement WHILE LPAREN expression RPAREN SEMICOLON
+    ;
+forStatement
+    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expression? RPAREN statement
+    ;
+forInit
+    : variableDeclarationList
+    | expression
+    ;
+switchStatement
+    : SWITCH LPAREN expression RPAREN
+      LBRACE caseClause* (defaultClause caseClause*)? RBRACE
+    ;
+caseClause
+    : CASE expression COLON statement*
+    ;
+defaultClause
+    : DEFAULT COLON statement*
+    ;
+breakStatement
+    : BREAK SEMICOLON
+    ;
+continueStatement
+    : CONTINUE SEMICOLON
+    ;
+emptyStatement
+    : SEMICOLON
+    ;
+variableDeclarationList
+    : (VAR | LET | CONST) IDENTIFIER (ASSIGN expression)?
+    ;
 functionDeclaration
     : ASYNC? FUNCTION MULTIPLY? IDENTIFIER
       LPAREN formalParameterList? RPAREN
@@ -52,7 +103,7 @@ returnStatement
 expression
     : literal                                                                       # LiteralExpr
     | IDENTIFIER                                                                    # IdentifierExpr
-
+    | expression (INCREMENT | DECREMENT)                                           # PostfixExpr
     | (LOGICAL_NOT | PLUS | MINUS | BITWISE_NOT
       | TYPEOF | INCREMENT | DECREMENT) expression                                 # UnaryExpr
 
