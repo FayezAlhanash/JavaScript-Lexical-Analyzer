@@ -1,6 +1,7 @@
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,6 +38,16 @@ public class ParserRunner {
         System.out.println("\n--- Syntax Errors: " + parserErrorListener.getErrors().size() + " ---");
         for (String error : parserErrorListener.getErrors()) {
             System.out.println(error);
+        }
+
+       // if (parserErrorListener.getErrors().isEmpty()) {
+            AsyncChecker checker = new AsyncChecker();
+            ParseTreeWalker.DEFAULT.walk(checker, tree);
+
+            System.out.println("\n--- Semantic Errors: " + checker.getErrors().size() + " ---");
+            for (String error : checker.getErrors()) {
+                System.out.println(error);
+            //}
         }
     }
 }
