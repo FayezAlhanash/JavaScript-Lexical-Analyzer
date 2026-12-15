@@ -41,3 +41,9 @@ function f() { return 1; }
 return 1
 break x;
 continue;
+async function f(){ await x; }
+async function g(){ await x + 1; }
+function* gen(){ yield 1; }
+function bad1(){ await x; }
+async function bad2(){ function h(){ await 1; } }
+function bad3(){ yield 1; }

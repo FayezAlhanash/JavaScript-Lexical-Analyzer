@@ -106,7 +106,7 @@ expression
     | expression (INCREMENT | DECREMENT)                                           # PostfixExpr
     | (LOGICAL_NOT | PLUS | MINUS | BITWISE_NOT
       | TYPEOF | INCREMENT | DECREMENT) expression                                 # UnaryExpr
-
+    | AWAIT expression                                                             # AwaitExpr
     | <assoc=right> expression EXPONENTIATION expression                            # PowerExpr
 
     | expression (MULTIPLY | DIVIDE | MODULO) expression                            # MulDivModExpr
