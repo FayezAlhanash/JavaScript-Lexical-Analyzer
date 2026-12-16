@@ -1,7 +1,59 @@
 lexer grammar JavaScriptLexer;
 
 @members {
-    private final java.util.ArrayDeque<int[]> openTemplates = new java.util.ArrayDeque<>();
+    private final java.util.ArrayDeque<int[]> openTemplates =
+        new java.util.ArrayDeque<>();
+
+    private Token lastToken = null;
+
+    @Override
+    public Token nextToken() {
+        Token token = super.nextToken();
+
+        if (token.getType() != Token.EOF &&
+            token.getChannel() == Token.DEFAULT_CHANNEL) {
+            lastToken = token;
+        }
+
+        return token;
+    }
+
+    private boolean isRegexPossible() {
+        if (lastToken == null) {
+            return true;
+        }
+
+        int type = lastToken.getType();
+
+        if (type == TEMPLATE) {
+            return lastToken.getText().endsWith("${");
+        }
+
+        switch (type) {
+            case IDENTIFIER:
+            case PRIVATE_NAME:
+            case INTEGER:
+            case FLOAT:
+            case BIGINT:
+            case HEX_NUMBER:
+            case OCTAL_NUMBER:
+            case BINARY_NUMBER:
+            case STRING:
+            case BOOLEAN:
+            case NULL_LITERAL:
+            case REGEX_LITERAL:
+            case THIS:
+            case SUPER:
+            case RPAREN:
+            case RBRACKET:
+            case INCREMENT:
+            case DECREMENT:
+                return false;
+
+            default:
+                return true;
+        }
+    }
 
     @Override
     public Token emitEOF() {
@@ -131,6 +183,33 @@ LINE_COMMENT
 BLOCK_COMMENT_START
     : '/*' -> more, pushMode(COMMENT_MODE)
     ;
+
+REGEX_LITERAL
+    : {isRegexPossible()}?
+      '/' REGEX_FIRST_CHAR REGEX_CHAR* '/' ID_PART*
+    ;
+
+fragment REGEX_FIRST_CHAR
+    : ~[*\r\n\u2028\u2029\\/[]
+    | REGEX_BACKSLASH
+    | '[' REGEX_CLASS_CHAR* ']'
+    ;
+
+fragment REGEX_CHAR
+    : ~[\r\n\u2028\u2029\\/[]
+    | REGEX_BACKSLASH
+    | '[' REGEX_CLASS_CHAR* ']'
+    ;
+
+fragment REGEX_CLASS_CHAR
+    : ~[\r\n\u2028\u2029\]\\]
+    | REGEX_BACKSLASH
+    ;
+
+fragment REGEX_BACKSLASH
+    : '\\' ~[\r\n\u2028\u2029]
+    ;
+
 
 UNSIGNED_RIGHT_SHIFT_ASSIGN : '>>>=';
 EXPONENTIATION_ASSIGN       : '**=';

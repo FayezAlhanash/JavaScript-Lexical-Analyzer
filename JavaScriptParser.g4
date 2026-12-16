@@ -152,4 +152,5 @@ literal
     | STRING
     | BOOLEAN
     | NULL_LITERAL
+    | REGEX_LITERAL
     ;
