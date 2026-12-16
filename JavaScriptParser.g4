@@ -21,8 +21,9 @@ statement
     | switchStatement
     | breakStatement
     | continueStatement
+    | variableStatement
     | emptyStatement
-    | expression SEMICOLON
+    | expressionStatement
     ;
 
 // ===== Control Flow & Blocks  =====
@@ -64,9 +65,166 @@ continueStatement
 emptyStatement
     : SEMICOLON
     ;
-variableDeclarationList
-    : (VAR | LET | CONST) IDENTIFIER (ASSIGN expression)?
+
+variableStatement
+    : variableDeclarationList SEMICOLON
     ;
+
+
+variableDeclarationList
+    : (VAR | LET) variableDeclarator
+      (COMMA variableDeclarator)*
+
+    | CONST constVariableDeclarator
+      (COMMA constVariableDeclarator)*
+    ;
+
+variableDeclarator
+    : bindingIdentifier (ASSIGN expression)?
+    | bindingPattern ASSIGN expression
+    ;
+
+constVariableDeclarator
+    : bindingIdentifier ASSIGN expression
+    | bindingPattern ASSIGN expression
+    ;
+
+bindingIdentifier
+    : IDENTIFIER
+    ;
+
+bindingPattern
+    : objectBindingPattern
+    | arrayBindingPattern
+    ;
+
+
+arrayBindingPattern
+    : LBRACKET
+      (
+          elision? bindingRestElement
+
+        | bindingElementList
+          (COMMA elision? bindingRestElement
+          | COMMA elision?)?
+
+        | elision
+      )?
+      RBRACKET
+    ;
+
+bindingElementList
+    : bindingElisionElement
+      (COMMA bindingElisionElement)*
+    ;
+
+bindingElisionElement
+    : elision? bindingElement
+    ;
+
+bindingElement
+    : bindingIdentifier (ASSIGN expression)?
+    | bindingPattern (ASSIGN expression)?
+    ;
+
+bindingRestElement
+    : SPREAD bindingIdentifier
+    | SPREAD bindingPattern
+    ;
+
+elision
+    : COMMA+
+    ;
+
+
+objectBindingPattern
+    : LBRACE
+      (
+          bindingPropertyList
+          (COMMA bindingRestProperty | COMMA)?
+
+        | bindingRestProperty
+      )?
+      RBRACE
+    ;
+
+bindingPropertyList
+    : bindingProperty
+      (COMMA bindingProperty)*
+    ;
+
+bindingProperty
+    : propertyName COLON bindingElement
+    | bindingIdentifier (ASSIGN expression)?
+    ;
+
+bindingRestProperty
+    : SPREAD bindingIdentifier
+    ;
+
+
+arrayLiteral
+    : LBRACKET
+      (
+          elision? arrayElement
+          (COMMA elision? arrayElement)*
+          (COMMA elision?)?
+
+        | elision
+      )?
+      RBRACKET
+    ;
+
+arrayElement
+    : SPREAD expression
+    | expression
+    ;
+
+
+
+
+objectLiteral
+    : LBRACE
+      (propertyDefinition
+      (COMMA propertyDefinition)* COMMA?)?
+      RBRACE
+    ;
+
+propertyDefinition
+    : SPREAD expression
+    | propertyName COLON expression
+    | IDENTIFIER
+    ;
+
+propertyName
+    : identifierName
+    | STRING
+    | numericLiteral
+    | LBRACKET expression RBRACKET
+    ;
+
+
+
+
+identifierName
+    : IDENTIFIER
+    | IF | LET | BREAK | CASE | CATCH | CLASS
+    | CONST | CONTINUE | DEBUGGER | DEFAULT
+    | DELETE | DO | ELSE | ENUM | EXPORT
+    | EXTENDS | FINALLY | FOR | FUNCTION
+    | IMPORT | IN | INSTANCEOF | NEW | RETURN
+    | SUPER | SWITCH | THIS | THROW | TRY
+    | TYPEOF | VAR | VOID | WHILE | WITH
+    | YIELD | STATIC | AWAIT
+    | IMPLEMENTS | INTERFACE | PACKAGE
+    | PRIVATE | PROTECTED | PUBLIC | ASYNC
+    ;
+
+expressionStatement
+    : expression SEMICOLON
+    ;
+
+
 functionDeclaration
     : ASYNC? FUNCTION MULTIPLY? IDENTIFIER
       LPAREN formalParameterList? RPAREN
@@ -104,6 +262,8 @@ expression
     // Level 1: Primary Expressions
     : literal                            # LiteralExpr
     | IDENTIFIER                         # IdentifierExpr
+    | arrayLiteral                       # ArrayLiteralExpr
+    | objectLiteral                      # ObjectLiteralExpr
     | LPAREN expression RPAREN           # ParenthesizedExpr
     | functionExpression                 # FunctionExpr
     | arrowFunction                      # ArrowFunctionExpr
@@ -163,17 +323,20 @@ expression
     ;
 
 literal
+    : numericLiteral
+    | STRING
+    | BOOLEAN
+    | NULL_LITERAL
+    ;
+
+numericLiteral
     : INTEGER
     | FLOAT
     | BIGINT
     | HEX_NUMBER
     | OCTAL_NUMBER
     | BINARY_NUMBER
-    | STRING
-    | BOOLEAN
-    | NULL_LITERAL
     ;
-
 
 
 
