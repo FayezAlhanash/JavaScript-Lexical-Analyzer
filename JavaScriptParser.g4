@@ -101,25 +101,43 @@ returnStatement
 
 
 expression
-    : literal                                                                       # LiteralExpr
-    | IDENTIFIER                                                                    # IdentifierExpr
-    | expression (INCREMENT | DECREMENT)                                           # PostfixExpr
+    // Level 1: Primary Expressions
+    : literal                            # LiteralExpr
+    | IDENTIFIER                         # IdentifierExpr
+    | LPAREN expression RPAREN           # ParenthesizedExpr
+    | functionExpression                 # FunctionExpr
+    | arrowFunction                      # ArrowFunctionExpr
+
+    // Level 1: Member Access, Array Access, Calls
+    | expression
+      ( DOT IDENTIFIER
+      | LBRACKET expression RBRACKET
+      | LPAREN argumentList? RPAREN
+      )                                  # MemberArrayCallExpr
+
+    // Level 2: Postfix
+    | expression (INCREMENT | DECREMENT) # PostfixExpr
+
+    // Level 3: Unary and Await
     | (LOGICAL_NOT | PLUS | MINUS | BITWISE_NOT
-      | TYPEOF | INCREMENT | DECREMENT) expression                                 # UnaryExpr
-    | AWAIT expression                                                             # AwaitExpr
-    | <assoc=right> expression EXPONENTIATION expression                            # PowerExpr
+      | TYPEOF | INCREMENT | DECREMENT) expression # UnaryExpr
 
+    | AWAIT expression                   # AwaitExpr
+
+    // Level 4
+    | <assoc=right> expression EXPONENTIATION expression # PowerExpr
+//lev 5
     | expression (MULTIPLY | DIVIDE | MODULO) expression                            # MulDivModExpr
-
+//lev 6
     | expression (PLUS | MINUS) expression                                          # AddSubExpr
 
     | expression (LEFT_SHIFT | RIGHT_SHIFT | UNSIGNED_RIGHT_SHIFT) expression       # ShiftExpr
-
+//lev 7
     | expression (GREATER_THAN | LESS_THAN | GREATER_EQUAL | LESS_EQUAL
-                 | IN | INSTANCEOF) expression                                     # RelationalExpr
-
+                 | IN | INSTANCEOF) expression                            # RelationalExpr
+//lev 8
     | expression (EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression   # EqualityExpr
-
+//lev 9+10
     | expression BITWISE_AND expression                                             # BitwiseAndExpr
 
     | expression BITWISE_XOR expression                                             # BitwiseXorExpr
@@ -129,9 +147,9 @@ expression
     | expression LOGICAL_AND expression                                             # LogicalAndExpr
 
     | expression (LOGICAL_OR | NULLISH_COALESCING) expression                       # LogicalOrExpr
-
+//lev 11
     | <assoc=right> expression QUESTION expression COLON expression                 # TernaryExpr
-
+//lev 12
     | <assoc=right> expression
       (ASSIGN | ADD_ASSIGN | SUBTRACT_ASSIGN
       | MULTIPLY_ASSIGN | DIVIDE_ASSIGN | MODULO_ASSIGN
@@ -140,6 +158,8 @@ expression
       | BITWISE_AND_ASSIGN | BITWISE_OR_ASSIGN | BITWISE_XOR_ASSIGN
       | LEFT_SHIFT_ASSIGN | RIGHT_SHIFT_ASSIGN
       | UNSIGNED_RIGHT_SHIFT_ASSIGN) expression                                    # AssignmentExpr
+
+
     ;
 
 literal
@@ -152,4 +172,24 @@ literal
     | STRING
     | BOOLEAN
     | NULL_LITERAL
+    ;
+
+
+
+
+argumentList
+    : expression (COMMA expression)*
+    ;
+    functionExpression
+        : FUNCTION IDENTIFIER?
+          LPAREN formalParameterList? RPAREN
+          functionBody
+        ;
+
+
+arrowFunction
+    : (LPAREN formalParameterList? RPAREN
+      | IDENTIFIER)
+      ARROW
+      (functionBody | expression)
     ;
