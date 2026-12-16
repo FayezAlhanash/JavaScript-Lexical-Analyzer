@@ -303,7 +303,13 @@ WS
     ;
 mode TPL_MODE;
 TPL_EOF
-    : EOF -> type(UNTERMINATED_TEMPLATE), popMode
+    : EOF
+      {
+          if (!openTemplates.isEmpty()) {
+              openTemplates.pop();
+          }
+      }
+      -> type(UNTERMINATED_TEMPLATE), popMode
     ;
 TPL_ESC
     : '\\' . -> more

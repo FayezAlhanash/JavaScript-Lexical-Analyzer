@@ -25,7 +25,7 @@ statement
     | expression SEMICOLON
     ;
 
-// ===== Control Flow & Blocks  =====
+// ===== Control Flow & Blocks =====
 block
     : LBRACE statement* RBRACE
     ;
@@ -90,7 +90,6 @@ functionBody
     : LBRACE statement* RBRACE
     ;
 
-
 yieldStatement
     : YIELD MULTIPLY? expression? SEMICOLON
     ;
@@ -99,39 +98,63 @@ returnStatement
     : RETURN expression? SEMICOLON
     ;
 
-
 expression
-    : literal                                                                       # LiteralExpr
-    | IDENTIFIER                                                                    # IdentifierExpr
-    | expression (INCREMENT | DECREMENT)                                           # PostfixExpr
+    // Level 1: Primary Expressions
+    : literal                            # LiteralExpr
+    | IDENTIFIER                         # IdentifierExpr
+    | LPAREN expression RPAREN           # ParenthesizedExpr
+    | functionExpression                 # FunctionExpr
+    | arrowFunction                      # ArrowFunctionExpr
+
+    // Level 1: Member Access, Array Access, Calls
+    | expression
+      ( DOT IDENTIFIER
+      | LBRACKET expression RBRACKET
+      | LPAREN argumentList? RPAREN
+      )                                  # MemberArrayCallExpr
+
+    // Level 2: Postfix
+    | expression (INCREMENT | DECREMENT) # PostfixExpr
+
+    // Level 3: Unary and Await
     | (LOGICAL_NOT | PLUS | MINUS | BITWISE_NOT
-      | TYPEOF | INCREMENT | DECREMENT) expression                                 # UnaryExpr
-    | AWAIT expression                                                             # AwaitExpr
-    | <assoc=right> expression EXPONENTIATION expression                            # PowerExpr
+      | TYPEOF | INCREMENT | DECREMENT) expression # UnaryExpr
 
-    | expression (MULTIPLY | DIVIDE | MODULO) expression                            # MulDivModExpr
+    | AWAIT expression                   # AwaitExpr
 
-    | expression (PLUS | MINUS) expression                                          # AddSubExpr
+    // Level 4
+    | <assoc=right> expression EXPONENTIATION expression # PowerExpr
 
-    | expression (LEFT_SHIFT | RIGHT_SHIFT | UNSIGNED_RIGHT_SHIFT) expression       # ShiftExpr
+    //lev 5
+    | expression (MULTIPLY | DIVIDE | MODULO) expression # MulDivModExpr
 
+    //lev 6
+    | expression (PLUS | MINUS) expression # AddSubExpr
+
+    | expression (LEFT_SHIFT | RIGHT_SHIFT | UNSIGNED_RIGHT_SHIFT) expression # ShiftExpr
+
+    //lev 7
     | expression (GREATER_THAN | LESS_THAN | GREATER_EQUAL | LESS_EQUAL
-                 | IN | INSTANCEOF) expression                                     # RelationalExpr
+                | IN | INSTANCEOF) expression # RelationalExpr
 
-    | expression (EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression   # EqualityExpr
+    //lev 8
+    | expression (EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression # EqualityExpr
 
-    | expression BITWISE_AND expression                                             # BitwiseAndExpr
+    //lev 9+10
+    | expression BITWISE_AND expression # BitwiseAndExpr
 
-    | expression BITWISE_XOR expression                                             # BitwiseXorExpr
+    | expression BITWISE_XOR expression # BitwiseXorExpr
 
-    | expression BITWISE_OR expression                                              # BitwiseOrExpr
+    | expression BITWISE_OR expression # BitwiseOrExpr
 
-    | expression LOGICAL_AND expression                                             # LogicalAndExpr
+    | expression LOGICAL_AND expression # LogicalAndExpr
 
-    | expression (LOGICAL_OR | NULLISH_COALESCING) expression                       # LogicalOrExpr
+    | expression (LOGICAL_OR | NULLISH_COALESCING) expression # LogicalOrExpr
 
-    | <assoc=right> expression QUESTION expression COLON expression                 # TernaryExpr
+    //lev 11
+    | <assoc=right> expression QUESTION expression COLON expression # TernaryExpr
 
+    //lev 12
     | <assoc=right> expression
       (ASSIGN | ADD_ASSIGN | SUBTRACT_ASSIGN
       | MULTIPLY_ASSIGN | DIVIDE_ASSIGN | MODULO_ASSIGN
@@ -139,7 +162,7 @@ expression
       | LOGICAL_AND_ASSIGN | LOGICAL_OR_ASSIGN | NULLISH_ASSIGN
       | BITWISE_AND_ASSIGN | BITWISE_OR_ASSIGN | BITWISE_XOR_ASSIGN
       | LEFT_SHIFT_ASSIGN | RIGHT_SHIFT_ASSIGN
-      | UNSIGNED_RIGHT_SHIFT_ASSIGN) expression                                    # AssignmentExpr
+      | UNSIGNED_RIGHT_SHIFT_ASSIGN) expression # AssignmentExpr
     ;
 
 literal
@@ -153,4 +176,21 @@ literal
     | BOOLEAN
     | NULL_LITERAL
     | REGEX_LITERAL
+    ;
+
+argumentList
+    : expression (COMMA expression)*
+    ;
+
+functionExpression
+    : FUNCTION IDENTIFIER?
+      LPAREN formalParameterList? RPAREN
+      functionBody
+    ;
+
+arrowFunction
+    : (LPAREN formalParameterList? RPAREN
+      | IDENTIFIER)
+      ARROW
+      (functionBody | expression)
     ;
