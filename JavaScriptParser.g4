@@ -407,14 +407,18 @@ expression
     // Level 2: Postfix
     | expression (INCREMENT | DECREMENT) # PostfixExpr
 
-    // Level 3: Unary and Await
+
+    // Level 3: Unary
     | (LOGICAL_NOT | PLUS | MINUS | BITWISE_NOT
-      | TYPEOF | INCREMENT | DECREMENT) expression # UnaryExpr
+      | TYPEOF | INCREMENT | DECREMENT)
+      unaryNoPower                    # UnaryExpr
 
-    | AWAIT expression                   # AwaitExpr
+    | AWAIT unaryNoPower             # AwaitExpr
 
-    // Level 4
-    | <assoc=right> expression EXPONENTIATION expression # PowerExpr
+    // Level 4: Exponentiation
+    | powerAtom EXPONENTIATION powerRight
+                                       # PowerExpr
+
 
     //lev 5
     | expression (MULTIPLY | DIVIDE | MODULO) expression # MulDivModExpr
@@ -491,4 +495,37 @@ arrowFunction
       | IDENTIFIER)
       ARROW
       (functionBody | expression)
+    ;
+
+powerRight
+    : powerAtom (EXPONENTIATION powerRight)?
+    | unaryOperator+ powerAtom
+    ;
+
+unaryNoPower
+    : unaryOperator* powerAtom
+    ;
+
+unaryOperator
+    : LOGICAL_NOT
+    | PLUS
+    | MINUS
+    | BITWISE_NOT
+    | TYPEOF
+    | AWAIT
+    ;
+
+powerAtom
+    : (INCREMENT | DECREMENT)*
+      (literal
+      | IDENTIFIER
+      | arrayLiteral
+      | objectLiteral
+      | LPAREN expression RPAREN
+      | functionExpression
+      | arrowFunction)
+      (DOT IDENTIFIER
+      | LBRACKET expression RBRACKET
+      | LPAREN argumentList? RPAREN)*
+      (INCREMENT | DECREMENT)?
     ;
