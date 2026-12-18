@@ -449,7 +449,8 @@ expression
         # LogicalOrExpr
 
     //lev 11
-    | <assoc=right> expression QUESTION expression COLON expression # TernaryExpr
+
+| <assoc=right> expression QUESTION expression COLON ternaryFalse # TernaryExpr
 
     //lev 12
     | <assoc=right> expression
@@ -528,4 +529,8 @@ powerAtom
       | LBRACKET expression RBRACKET
       | LPAREN argumentList? RPAREN)*
       (INCREMENT | DECREMENT)?
+    ;
+
+ternaryFalse
+    : expression
     ;
