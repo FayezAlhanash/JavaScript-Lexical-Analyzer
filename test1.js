@@ -1,12 +1,35 @@
-let a = /hello/;
-let b = /abc/g;
-let c = /[0-9]+/;
-let d = /a\/b/i;
-let e = /[a/b]+/g;
 
-let x = 10 / 2;
-let y = x / 5;
-let z = x / y / 3;
+// ===== VALID CASES: Must be accepted =====
 
-// This is a comment
-/* This is another comment */
+a ?? b;
+a || b;
+a && b;
+
+a && b || c;
+a ?? b ?? c;
+
+(a ?? b) || c;
+a ?? (b || c);
+
+(a && b) ?? c;
+a ?? (b && c);
+
+(a ?? b) && c;
+a && (b ?? c) || d;
+
+// Different function arguments
+foo(a ?? b, c || d);
+
+
+// ===== INVALID CASES: Must be rejected =====
+
+a ?? b || c;
+a || b ?? c;
+
+a && b ?? c;
+a ?? b && c;
+
+a ?? (b || c) && d;
+
+// Invalid mixing inside function arguments
+foo(a ?? b || c);

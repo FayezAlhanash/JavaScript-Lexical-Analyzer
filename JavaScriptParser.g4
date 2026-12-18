@@ -5,6 +5,137 @@ options {
     tokenVocab = JavaScriptLexer;
 }
 
+@parser::members {
+
+    private boolean isNullishMixAllowed() {
+
+        int currentType = getCurrentToken().getType();
+
+        boolean currentIsNullish =
+                currentType == NULLISH_COALESCING;
+
+        boolean currentIsLogical =
+                currentType == LOGICAL_AND ||
+                currentType == LOGICAL_OR;
+
+        if (!currentIsNullish && !currentIsLogical) {
+            return true;
+        }
+
+        org.antlr.v4.runtime.TokenStream stream =
+                getTokenStream();
+
+        int currentIndex = stream.index();
+
+        int baseParenDepth = 0;
+        int baseBracketDepth = 0;
+        int baseBraceDepth = 0;
+
+        for (int i = 0; i < currentIndex; i++) {
+
+            int type = stream.get(i).getType();
+
+            switch (type) {
+                case LPAREN:
+                    baseParenDepth++;
+                    break;
+
+                case RPAREN:
+                    baseParenDepth--;
+                    break;
+
+                case LBRACKET:
+                    baseBracketDepth++;
+                    break;
+
+                case RBRACKET:
+                    baseBracketDepth--;
+                    break;
+
+                case LBRACE:
+                    baseBraceDepth++;
+                    break;
+
+                case RBRACE:
+                    baseBraceDepth--;
+                    break;
+            }
+        }
+
+        int parenDepth = baseParenDepth;
+        int bracketDepth = baseBracketDepth;
+        int braceDepth = baseBraceDepth;
+
+        for (int i = currentIndex - 1; i >= 0; i--) {
+
+            int type = stream.get(i).getType();
+
+            switch (type) {
+
+                case RPAREN:
+                    parenDepth++;
+                    continue;
+
+                case LPAREN:
+                    parenDepth--;
+                    if (parenDepth < baseParenDepth) {
+                        return true;
+                    }
+                    continue;
+
+                case RBRACKET:
+                    bracketDepth++;
+                    continue;
+
+                case LBRACKET:
+                    bracketDepth--;
+                    if (bracketDepth < baseBracketDepth) {
+                        return true;
+                    }
+                    continue;
+
+                case RBRACE:
+                    braceDepth++;
+                    continue;
+
+                case LBRACE:
+                    braceDepth--;
+                    if (braceDepth < baseBraceDepth) {
+                        return true;
+                    }
+                    continue;
+            }
+
+            if (parenDepth == baseParenDepth &&
+                bracketDepth == baseBracketDepth &&
+                braceDepth == baseBraceDepth) {
+
+                if (type == SEMICOLON ||
+                    type == COMMA ||
+                    type == QUESTION ||
+                    type == COLON) {
+                    return true;
+                }
+
+
+                if (currentIsNullish &&
+                    (type == LOGICAL_AND ||
+                     type == LOGICAL_OR)) {
+                    return false;
+                }
+
+
+                if (currentIsLogical &&
+                    type == NULLISH_COALESCING) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+}
+
 program
     : statement* EOF
     ;
@@ -147,9 +278,11 @@ expression
 
     | expression BITWISE_OR expression # BitwiseOrExpr
 
-    | expression LOGICAL_AND expression # LogicalAndExpr
+    | expression {isNullishMixAllowed()}? LOGICAL_AND expression
+        # LogicalAndExpr
 
-    | expression (LOGICAL_OR | NULLISH_COALESCING) expression # LogicalOrExpr
+    | expression {isNullishMixAllowed()}? (LOGICAL_OR | NULLISH_COALESCING) expression
+        # LogicalOrExpr
 
     //lev 11
     | <assoc=right> expression QUESTION expression COLON expression # TernaryExpr
