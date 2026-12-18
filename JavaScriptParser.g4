@@ -399,7 +399,7 @@ expression
 
     // Level 1: Member Access, Array Access, Calls
     | expression
-      ( DOT IDENTIFIER
+      ( DOT identifierName
       | LBRACKET expression RBRACKET
       | LPAREN argumentList? RPAREN
       )                                  # MemberArrayCallExpr
@@ -482,21 +482,26 @@ numericLiteral
     ;
 
 argumentList
-    : expression (COMMA expression)*
-    ;
+     : argument (COMMA argument)*
+     ;
+
+ argument
+     : SPREAD? expression
+     ;
 
 functionExpression
-    : FUNCTION IDENTIFIER?
+    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER?
       LPAREN formalParameterList? RPAREN
       functionBody
     ;
 
 arrowFunction
-    : (LPAREN formalParameterList? RPAREN
-      | IDENTIFIER)
-      ARROW
-      (functionBody | expression)
-    ;
+     : ASYNC?
+       (LPAREN formalParameterList? RPAREN
+       | IDENTIFIER)
+       ARROW
+       (functionBody | expression)
+     ;
 
 powerRight
     : powerAtom (EXPONENTIATION powerRight)?
@@ -525,7 +530,7 @@ powerAtom
       | LPAREN expression RPAREN
       | functionExpression
       | arrowFunction)
-      (DOT IDENTIFIER
+      (DOT identifierName
       | LBRACKET expression RBRACKET
       | LPAREN argumentList? RPAREN)*
       (INCREMENT | DECREMENT)?
