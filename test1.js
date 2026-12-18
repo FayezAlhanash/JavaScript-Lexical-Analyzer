@@ -1,35 +1,28 @@
 
-// ===== VALID CASES: Must be accepted =====
+// ===== Test 1: Normal Regex =====
+let r1 = /abc/g;
+let r2 = /a[0-9]+/i;
 
-a ?? b;
-a || b;
-a && b;
+// ===== Test 2: Division =====
+let a = 20 / 4;
+let b = (10 + 5) / 3;
+let c = foo(x) / 2;
 
-a && b || c;
-a ?? b ?? c;
+// ===== Test 3: Regex After IF =====
+if (x) /abc/.test(y);
 
-(a ?? b) || c;
-a ?? (b || c);
+// ===== Test 4: Nested Parentheses =====
+if ((x)) /abc/.test(y);
 
-(a && b) ?? c;
-a ?? (b && c);
+// ===== Test 5: Regex After WHILE =====
+while (x) /test/.test(y);
 
-(a ?? b) && c;
-a && (b ?? c) || d;
+// ===== Test 6: Regex After FOR =====
+for (let i = 0; i < 3; i++)
+    /ab/.test(text);
 
-// Different function arguments
-foo(a ?? b, c || d);
+// ===== Test 7: Division After IF =====
+if (x) foo(x) / 2;
 
-
-// ===== INVALID CASES: Must be rejected =====
-
-a ?? b || c;
-a || b ?? c;
-
-a && b ?? c;
-a ?? b && c;
-
-a ?? (b || c) && d;
-
-// Invalid mixing inside function arguments
-foo(a ?? b || c);
+// ===== Test 8: Normal Parentheses =====
+let d = (a + b) / 2;

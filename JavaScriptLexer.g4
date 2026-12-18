@@ -5,6 +5,9 @@ lexer grammar JavaScriptLexer;
         new java.util.ArrayDeque<>();
 
     private Token lastToken = null;
+    private final java.util.ArrayDeque<Boolean> controlParens =
+        new java.util.ArrayDeque<>();
+    private boolean lastRParenClosedControl = false;
 
     @Override
     public Token nextToken() {
@@ -12,6 +15,27 @@ lexer grammar JavaScriptLexer;
 
         if (token.getType() != Token.EOF &&
             token.getChannel() == Token.DEFAULT_CHANNEL) {
+
+            int type = token.getType();
+
+            if (type == LPAREN) {
+                int previousType = lastToken == null
+                    ? Token.INVALID_TYPE
+                    : lastToken.getType();
+
+                controlParens.push(
+                    previousType == IF ||
+                    previousType == WHILE ||
+                    previousType == FOR ||
+                    previousType == WITH ||
+                    previousType == SWITCH ||
+                    previousType == CATCH
+                );
+            } else if (type == RPAREN) {
+                lastRParenClosedControl =
+                    !controlParens.isEmpty() && controlParens.pop();
+            }
+
             lastToken = token;
         }
 
@@ -29,6 +53,10 @@ lexer grammar JavaScriptLexer;
             return lastToken.getText().endsWith("${");
         }
 
+        if (type == RPAREN) {
+            return lastRParenClosedControl;
+        }
+
         switch (type) {
             case IDENTIFIER:
             case PRIVATE_NAME:
@@ -44,7 +72,6 @@ lexer grammar JavaScriptLexer;
             case REGEX_LITERAL:
             case THIS:
             case SUPER:
-            case RPAREN:
             case RBRACKET:
             case INCREMENT:
             case DECREMENT:
