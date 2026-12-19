@@ -1,19 +1,5 @@
-const f = async function() {
-    await x;
-};
-
-const g = function*() {
-    yield 1;
-};
-
-const h = async (x) => x + 1;
-
-foo(1, ...args, 5);
-
-obj.default.foo(...args);
-
-(function(x) {
-    return x + 1;
-})(5);
-
-foo(a)(b).default[0];
+const f = async => async + 1;
+const g = async => async ** 2;
+const h = async => !async;
+const k = async (x) => x + 1;
+const m = async x => x + 1;

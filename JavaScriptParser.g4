@@ -336,6 +336,10 @@ propertyName
 
 
 
+identifier
+    : IDENTIFIER
+    | ASYNC
+    ;
 
 identifierName
     : IDENTIFIER
@@ -368,7 +372,7 @@ formalParameterList
     ;
 
 formalParameter
-    : IDENTIFIER (ASSIGN expression)?
+    : identifier (ASSIGN expression)?
     ;
 
 restParameter
@@ -390,7 +394,8 @@ returnStatement
 expression
     // Level 1: Primary Expressions
     : literal                            # LiteralExpr
-    | IDENTIFIER                         # IdentifierExpr
+    | identifier                         # IdentifierExpr
+    | THIS                      # ThisExpr
     | arrayLiteral                       # ArrayLiteralExpr
     | objectLiteral                      # ObjectLiteralExpr
     | LPAREN expression RPAREN           # ParenthesizedExpr
@@ -498,7 +503,7 @@ functionExpression
 arrowFunction
      : ASYNC?
        (LPAREN formalParameterList? RPAREN
-       | IDENTIFIER)
+       | identifier)
        ARROW
        (functionBody | expression)
      ;
@@ -524,9 +529,10 @@ unaryOperator
 powerAtom
     : (INCREMENT | DECREMENT)*
       (literal
-      | IDENTIFIER
+      | identifier
       | arrayLiteral
       | objectLiteral
+      | THIS
       | LPAREN expression RPAREN
       | functionExpression
       | arrowFunction)
