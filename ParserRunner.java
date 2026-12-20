@@ -6,6 +6,8 @@ import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ParserRunner {
 
@@ -41,13 +43,19 @@ public class ParserRunner {
         }
 
        // if (parserErrorListener.getErrors().isEmpty()) {
-            AsyncChecker checker = new AsyncChecker();
-            ParseTreeWalker.DEFAULT.walk(checker, tree);
+        AsyncChecker checker = new AsyncChecker();
+        ParseTreeWalker.DEFAULT.walk(checker, tree);
 
-            System.out.println("\n--- Semantic Errors: " + checker.getErrors().size() + " ---");
-            for (String error : checker.getErrors()) {
-                System.out.println(error);
-            //}
+        ControlFlowChecker flowChecker = new ControlFlowChecker();
+        ParseTreeWalker.DEFAULT.walk(flowChecker, tree);
+
+        List<String> semanticErrors = new ArrayList<>(checker.getErrors());
+        semanticErrors.addAll(flowChecker.getErrors());
+
+        System.out.println("\n--- Semantic Errors: " + semanticErrors.size() + " ---");
+
+        for (String error : semanticErrors) {
+            System.out.println(error);
         }
     }
 }
