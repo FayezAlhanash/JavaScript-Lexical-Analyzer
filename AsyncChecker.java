@@ -21,14 +21,45 @@ public class AsyncChecker extends JavaScriptParserBaseListener {
     }
 
     @Override
+    public void enterFunctionExpression(JavaScriptParser.FunctionExpressionContext ctx) {
+        contexts.push(new boolean[] { ctx.ASYNC() != null, ctx.MULTIPLY() != null });
+    }
+
+    @Override
+    public void exitFunctionExpression(JavaScriptParser.FunctionExpressionContext ctx) {
+        contexts.pop();
+    }
+
+    @Override
+    public void enterArrowFunction(JavaScriptParser.ArrowFunctionContext ctx) {
+        contexts.push(new boolean[] { ctx.ASYNC() != null, false });
+    }
+
+    @Override
+    public void exitArrowFunction(JavaScriptParser.ArrowFunctionContext ctx) {
+        contexts.pop();
+    }
+
+    @Override
     public void enterAwaitExpr(JavaScriptParser.AwaitExprContext ctx) {
+        checkAwait(ctx.getStart());
+    }
+
+    @Override
+    public void enterUnaryOperator(JavaScriptParser.UnaryOperatorContext ctx) {
+        if (ctx.AWAIT() != null) {
+            checkAwait(ctx.getStart());
+        }
+    }
+
+    private void checkAwait(Token t) {
         if (contexts.isEmpty() || !contexts.peek()[0]) {
-            report(ctx.getStart(), "'await' is only valid inside an async function");
+            report(t, "'await' is only valid inside an async function");
         }
     }
 
     @Override
-    public void enterYieldStatement(JavaScriptParser.YieldStatementContext ctx) {
+    public void enterYieldExpression(JavaScriptParser.YieldExpressionContext ctx) {
         if (contexts.isEmpty() || !contexts.peek()[1]) {
             report(ctx.getStart(), "'yield' is only valid inside a generator function (function*)");
         }

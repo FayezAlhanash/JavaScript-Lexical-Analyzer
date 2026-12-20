@@ -142,7 +142,6 @@ program
 
 statement
     : functionDeclaration
-    | yieldStatement
     | returnStatement
     | block
     | ifStatement
@@ -378,7 +377,7 @@ expressionStatement
 
 
 functionDeclaration
-    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER
+    : ASYNC? FUNCTION MULTIPLY? identifier
       LPAREN formalParameterList? RPAREN
       functionBody
     ;
@@ -393,15 +392,16 @@ formalParameter
     ;
 
 restParameter
-    : SPREAD IDENTIFIER
+    : SPREAD identifier
     ;
 
 functionBody
     : LBRACE statement* RBRACE
     ;
 
-yieldStatement
-    : YIELD MULTIPLY? expression? SEMICOLON
+yieldExpression
+    : YIELD MULTIPLY expression
+    | YIELD expression?
     ;
 
 returnStatement
@@ -418,6 +418,7 @@ expression
     | LPAREN expression RPAREN           # ParenthesizedExpr
     | functionExpression                 # FunctionExpr
     | arrowFunction                      # ArrowFunctionExpr
+    | yieldExpression                    # YieldExpr
     | newExpression                      # NewExpr
     // Level 1: Member Access, Array Access, Calls
     | expression
@@ -515,7 +516,7 @@ argumentList
      ;
 
 functionExpression
-    : ASYNC? FUNCTION MULTIPLY? IDENTIFIER?
+    : ASYNC? FUNCTION MULTIPLY? identifier?
       LPAREN formalParameterList? RPAREN
       functionBody
     ;
