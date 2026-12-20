@@ -152,6 +152,8 @@ statement
     | switchStatement
     | breakStatement
     | continueStatement
+    | tryStatement
+    | throwStatement
     | variableStatement
     | emptyStatement
     | expressionStatement
@@ -171,11 +173,14 @@ doWhileStatement
     : DO statement WHILE LPAREN expression RPAREN SEMICOLON
     ;
 forStatement
-    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expression? RPAREN statement
+    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expressionList? RPAREN statement
     ;
 forInit
     : variableDeclarationList
-    | expression
+    | expressionList
+    ;
+expressionList
+    : expression (COMMA expression)*
     ;
 switchStatement
     : SWITCH LPAREN expression RPAREN
@@ -192,6 +197,18 @@ breakStatement
     ;
 continueStatement
     : CONTINUE SEMICOLON
+    ;
+tryStatement
+    : TRY block (catchClause finallyClause? | finallyClause)
+    ;
+catchClause
+    : CATCH (LPAREN (bindingIdentifier | bindingPattern) RPAREN)? block
+    ;
+finallyClause
+    : FINALLY block
+    ;
+throwStatement
+    : THROW expression SEMICOLON
     ;
 emptyStatement
     : SEMICOLON
@@ -401,7 +418,7 @@ expression
     | LPAREN expression RPAREN           # ParenthesizedExpr
     | functionExpression                 # FunctionExpr
     | arrowFunction                      # ArrowFunctionExpr
-
+    | newExpression                      # NewExpr
     // Level 1: Member Access, Array Access, Calls
     | expression
       ( DOT identifierName
@@ -475,6 +492,7 @@ literal
     | BOOLEAN
     | NULL_LITERAL
     | REGEX_LITERAL
+    | templateLiteral
     ;
 
 numericLiteral
@@ -485,7 +503,9 @@ numericLiteral
     | OCTAL_NUMBER
     | BINARY_NUMBER
     ;
-
+templateLiteral
+    : TEMPLATE (expression RBRACE TEMPLATE)*
+    ;
 argumentList
      : argument (COMMA argument)*
      ;
@@ -507,6 +527,14 @@ arrowFunction
        ARROW
        (functionBody | expression)
      ;
+newExpression
+    : NEW newTarget (LPAREN argumentList? RPAREN)?
+    ;
+
+newTarget
+    : (identifier | THIS | LPAREN expression RPAREN)
+      (DOT identifierName | LBRACKET expression RBRACKET)*
+    ;
 
 powerRight
     : powerAtom (EXPONENTIATION powerRight)?
