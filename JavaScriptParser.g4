@@ -142,7 +142,16 @@ program
 
 statement
     : functionDeclaration
-    | returnStatement
+    | variableStatement
+    | simpleStatement
+    ;
+
+bodyStatement
+    : varStatement
+    | simpleStatement
+    ;
+simpleStatement
+    : returnStatement
     | block
     | ifStatement
     | whileStatement
@@ -153,9 +162,11 @@ statement
     | continueStatement
     | tryStatement
     | throwStatement
-    | variableStatement
     | emptyStatement
     | expressionStatement
+    ;
+varStatement
+    : VAR variableDeclarator (COMMA variableDeclarator)* SEMICOLON
     ;
 
 // ===== Control Flow & Blocks =====
@@ -163,16 +174,16 @@ block
     : LBRACE statement* RBRACE
     ;
 ifStatement
-    : IF LPAREN expression RPAREN statement (ELSE statement)?
+    : IF LPAREN expression RPAREN bodyStatement (ELSE bodyStatement)?
     ;
 whileStatement
-    : WHILE LPAREN expression RPAREN statement
+    : WHILE LPAREN expression RPAREN bodyStatement
     ;
 doWhileStatement
-    : DO statement WHILE LPAREN expression RPAREN SEMICOLON
+    : DO bodyStatement WHILE LPAREN expression RPAREN SEMICOLON
     ;
 forStatement
-    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expressionList? RPAREN statement
+    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expressionList? RPAREN bodyStatement
     ;
 forInit
     : variableDeclarationList
@@ -238,6 +249,7 @@ constVariableDeclarator
 
 bindingIdentifier
     : IDENTIFIER
+    | ASYNC
     ;
 
 bindingPattern
@@ -340,7 +352,7 @@ objectLiteral
 propertyDefinition
     : SPREAD expression
     | propertyName COLON expression
-    | IDENTIFIER
+    | identifier
     ;
 
 propertyName
@@ -372,7 +384,9 @@ identifierName
     ;
 
 expressionStatement
-    : expression SEMICOLON
+    : {_input.LA(1) != FUNCTION
+       && !(_input.LA(1) == ASYNC && _input.LA(2) == FUNCTION)}?
+      expression SEMICOLON
     ;
 
 
@@ -415,17 +429,22 @@ expression
     | THIS                      # ThisExpr
     | arrayLiteral                       # ArrayLiteralExpr
     | objectLiteral                      # ObjectLiteralExpr
-    | LPAREN expression RPAREN           # ParenthesizedExpr
+    | LPAREN expressionList RPAREN       # ParenthesizedExpr
     | functionExpression                 # FunctionExpr
     | arrowFunction                      # ArrowFunctionExpr
     | yieldExpression                    # YieldExpr
     | newExpression                      # NewExpr
     // Level 1: Member Access, Array Access, Calls
     | expression
-      ( DOT identifierName
-      | LBRACKET expression RBRACKET
-      | LPAREN argumentList? RPAREN
-      )                                  # MemberArrayCallExpr
+          ( DOT identifierName
+          | OPTIONAL_CHAINING
+            ( identifierName
+            | LBRACKET expression RBRACKET
+            | LPAREN argumentList? RPAREN
+            )
+          | LBRACKET expression RBRACKET
+          | LPAREN argumentList? RPAREN
+          )                                  # MemberArrayCallExpr
 
     // Level 2: Postfix
     | expression (INCREMENT | DECREMENT) # PostfixExpr
@@ -562,10 +581,11 @@ powerAtom
       | arrayLiteral
       | objectLiteral
       | THIS
-      | LPAREN expression RPAREN
+      | LPAREN expressionList RPAREN
       | functionExpression
       | arrowFunction)
       (DOT identifierName
+      | OPTIONAL_CHAINING (identifierName | LBRACKET expression RBRACKET | LPAREN argumentList? RPAREN)
       | LBRACKET expression RBRACKET
       | LPAREN argumentList? RPAREN)*
       (INCREMENT | DECREMENT)?

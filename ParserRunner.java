@@ -1,3 +1,4 @@
+
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Token;
@@ -17,6 +18,7 @@ public class ParserRunner {
 
         JavaScriptLexer lexer = new JavaScriptLexer(CharStreams.fromString(input));
         lexer.removeErrorListeners();
+
         LexicalErrorListener lexicalErrorListener = new LexicalErrorListener();
         lexer.addErrorListener(lexicalErrorListener);
 
@@ -62,25 +64,37 @@ public class ParserRunner {
             System.out.println(error);
         }
 
+        // Stop if there are syntax errors
         if (parserErrorListener.hasErrors()) {
             return;
         }
 
+        // Print the parse tree only when syntax is valid
         System.out.println("\n--- Parse Tree ---");
         System.out.println(tree.toStringTree(parser));
 
+        // Async and Generator semantic checks
         AsyncChecker checker = new AsyncChecker();
         ParseTreeWalker.DEFAULT.walk(checker, tree);
 
-        System.out.println("\n--- Semantic Errors: " + checker.getErrors().size() + " ---");
+        // Control flow semantic checks
+        ControlFlowChecker flowChecker = new ControlFlowChecker();
+        ParseTreeWalker.DEFAULT.walk(flowChecker, tree);
 
-        for (String error : checker.getErrors()) {
+        // Combine semantic errors
+        List<String> semanticErrors = new ArrayList<>(checker.getErrors());
+        semanticErrors.addAll(flowChecker.getErrors());
+
+        System.out.println("\n--- Semantic Errors: " + semanticErrors.size() + " ---");
+
+        for (String error : semanticErrors) {
             System.out.println(error);
         }
     }
 
     private static boolean isErrorToken(String name) {
-        return name.startsWith("INVALID_") || name.startsWith("UNTERMINATED_");
+        return name.startsWith("INVALID_")
+                || name.startsWith("UNTERMINATED_");
     }
 
     private static String printable(String text) {
