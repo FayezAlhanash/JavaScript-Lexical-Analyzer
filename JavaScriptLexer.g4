@@ -9,6 +9,13 @@ lexer grammar JavaScriptLexer;
         new java.util.ArrayDeque<>();
     private boolean lastRParenClosedControl = false;
 
+    // Distinguish expression-ending braces from statement blocks.
+    private final java.util.ArrayDeque<Boolean> expressionBraces =
+        new java.util.ArrayDeque<>();
+    private final java.util.ArrayList<Integer> tokenHistory =
+        new java.util.ArrayList<>();
+    private boolean lastRBraceEndedExpression = false;
+
     @Override
     public Token nextToken() {
         Token token = super.nextToken();
@@ -34,9 +41,17 @@ lexer grammar JavaScriptLexer;
             } else if (type == RPAREN) {
                 lastRParenClosedControl =
                     !controlParens.isEmpty() && controlParens.pop();
+            } else if (type == LBRACE) {
+                expressionBraces.push(opensExpressionBrace());
+            } else if (type == RBRACE) {
+                lastRBraceEndedExpression =
+                    !expressionBraces.isEmpty() && expressionBraces.pop();
+            } else if (type == TEMPLATE && token.getText().endsWith("${")) {
+                expressionBraces.push(false);
             }
 
             lastToken = token;
+            tokenHistory.add(type);
         }
 
         return token;
@@ -55,6 +70,10 @@ lexer grammar JavaScriptLexer;
 
         if (type == RPAREN) {
             return lastRParenClosedControl;
+        }
+
+        if (type == RBRACE) {
+            return !lastRBraceEndedExpression;
         }
 
         switch (type) {
@@ -80,6 +99,232 @@ lexer grammar JavaScriptLexer;
             default:
                 return true;
         }
+    }
+
+    private boolean opensExpressionBrace() {
+        if (lastToken == null) {
+            return false;
+        }
+
+        int type = lastToken.getType();
+
+        if (type == TEMPLATE && lastToken.getText().endsWith("${")) {
+            return true;
+        }
+
+        if (type == RPAREN) {
+            return !lastRParenClosedControl && functionHeaderIsExpression();
+        }
+
+        if (type == ARROW) {
+            return true;
+        }
+
+        if (canStartExpressionAfter(type)) {
+            if (type == COLON) {
+                return !isSwitchCaseColon();
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean canStartExpressionAfter(int type) {
+        switch (type) {
+            case ASSIGN:
+            case ADD_ASSIGN:
+            case SUBTRACT_ASSIGN:
+            case MULTIPLY_ASSIGN:
+            case DIVIDE_ASSIGN:
+            case MODULO_ASSIGN:
+            case EXPONENTIATION_ASSIGN:
+            case LOGICAL_AND_ASSIGN:
+            case LOGICAL_OR_ASSIGN:
+            case NULLISH_ASSIGN:
+            case BITWISE_AND_ASSIGN:
+            case BITWISE_OR_ASSIGN:
+            case BITWISE_XOR_ASSIGN:
+            case LEFT_SHIFT_ASSIGN:
+            case RIGHT_SHIFT_ASSIGN:
+            case UNSIGNED_RIGHT_SHIFT_ASSIGN:
+
+            case LPAREN:
+            case LBRACKET:
+            case TEMPLATE:
+            case COMMA:
+            case QUESTION:
+            case COLON:
+            case SPREAD:
+
+            case RETURN:
+            case THROW:
+            case YIELD:
+            case AWAIT:
+            case DELETE:
+            case TYPEOF:
+            case VOID:
+            case NEW:
+
+            case PLUS:
+            case MINUS:
+            case MULTIPLY:
+            case DIVIDE:
+            case MODULO:
+            case EXPONENTIATION:
+            case LOGICAL_NOT:
+            case BITWISE_NOT:
+            case LOGICAL_AND:
+            case LOGICAL_OR:
+            case NULLISH_COALESCING:
+            case BITWISE_AND:
+            case BITWISE_OR:
+            case BITWISE_XOR:
+            case LEFT_SHIFT:
+            case RIGHT_SHIFT:
+            case UNSIGNED_RIGHT_SHIFT:
+            case GREATER_THAN:
+            case LESS_THAN:
+            case GREATER_EQUAL:
+            case LESS_EQUAL:
+            case EQUAL:
+            case NOT_EQUAL:
+            case STRICT_EQUAL:
+            case STRICT_NOT_EQUAL:
+            case IN:
+            case INSTANCEOF:
+            case INCREMENT:
+            case DECREMENT:
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private boolean isSwitchCaseColon() {
+        if (expressionBraces.isEmpty() || expressionBraces.peek()) {
+            return false;
+        }
+
+        int end = tokenHistory.size() - 1;
+
+        for (int i = end - 1; i >= 0; i--) {
+            int type = tokenHistory.get(i);
+
+            if (type == SEMICOLON || type == LBRACE || type == RBRACE) {
+                return false;
+            }
+
+            if (type == CASE || type == DEFAULT) {
+                int pendingTernary = 0;
+
+                for (int j = i + 1; j <= end; j++) {
+                    int part = tokenHistory.get(j);
+
+                    if (part == QUESTION) {
+                        pendingTernary++;
+                    } else if (part == COLON) {
+                        if (pendingTernary > 0) {
+                            pendingTernary--;
+                        } else {
+                            return j == end;
+                        }
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean isSwitchCaseColonAt(int colonIndex) {
+        if (expressionBraces.isEmpty() || expressionBraces.peek()) {
+            return false;
+        }
+
+        for (int i = colonIndex - 1; i >= 0; i--) {
+            int type = tokenHistory.get(i);
+
+            if (type == SEMICOLON || type == LBRACE || type == RBRACE) {
+                return false;
+            }
+
+            if (type == CASE || type == DEFAULT) {
+                int pendingTernary = 0;
+
+                for (int j = i + 1; j <= colonIndex; j++) {
+                    int part = tokenHistory.get(j);
+
+                    if (part == QUESTION) {
+                        pendingTernary++;
+                    } else if (part == COLON) {
+                        if (pendingTernary > 0) {
+                            pendingTernary--;
+                        } else {
+                            return j == colonIndex;
+                        }
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean functionHeaderIsExpression() {
+        int depth = 0;
+        int i = tokenHistory.size() - 1;
+
+        for (; i >= 0; i--) {
+            int type = tokenHistory.get(i);
+
+            if (type == RPAREN) {
+                depth++;
+            } else if (type == LPAREN && --depth == 0) {
+                break;
+            }
+        }
+
+        if (i <= 0) {
+            return false;
+        }
+
+        i--;
+
+        if (tokenHistory.get(i) == IDENTIFIER) {
+            i--;
+        }
+
+        if (i >= 0 && tokenHistory.get(i) == MULTIPLY) {
+            i--;
+        }
+
+        if (i < 0 || tokenHistory.get(i) != FUNCTION) {
+            return false;
+        }
+
+        i--;
+
+        if (i >= 0 && tokenHistory.get(i) == ASYNC) {
+            i--;
+        }
+
+        if (i < 0) {
+            return false;
+        }
+
+        int preceding = tokenHistory.get(i);
+
+        if (preceding == COLON) {
+            return !isSwitchCaseColonAt(i);
+        }
+
+        return canStartExpressionAfter(preceding);
     }
 
     @Override
