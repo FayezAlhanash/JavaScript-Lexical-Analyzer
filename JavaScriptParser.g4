@@ -371,6 +371,7 @@ identifier
 
 identifierName
     : IDENTIFIER
+    | BOOLEAN | NULL_LITERAL
     | IF | LET | BREAK | CASE | CATCH | CLASS
     | CONST | CONTINUE | DEBUGGER | DEFAULT
     | DELETE | DO | ELSE | ENUM | EXPORT

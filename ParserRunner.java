@@ -11,6 +11,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.antlr.v4.runtime.Parser;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.Trees;
+
 public class ParserRunner {
 
     public static void run(String fileName) throws IOException {
@@ -46,9 +50,9 @@ public class ParserRunner {
             System.out.println(error);
         }
 
-        if (!lexicalErrors.isEmpty()) {
-            return;
-        }
+//        if (!lexicalErrors.isEmpty()) {
+//            return;
+//        }
 
         JavaScriptParser parser = new JavaScriptParser(tokens);
         parser.removeErrorListeners();
@@ -57,6 +61,7 @@ public class ParserRunner {
         parser.addErrorListener(parserErrorListener);
 
         ParseTree tree = parser.program();
+        System.out.print( " ---\n");
 
         System.out.println("\n--- Syntax Errors: " + parserErrorListener.getErrors().size() + " ---");
 
@@ -71,7 +76,10 @@ public class ParserRunner {
 
         // Print the parse tree only when syntax is valid
         System.out.println("\n--- Parse Tree ---");
-        System.out.println(tree.toStringTree(parser));
+        //System.out.println(tree.toStringTree(parser));
+        System.out.println(formatParseTree(tree, parser));
+
+
 
         // Async and Generator semantic checks
         AsyncChecker checker = new AsyncChecker();
@@ -105,5 +113,28 @@ public class ParserRunner {
         return text.replace("\r", "\\r")
                 .replace("\n", "\\n")
                 .replace("\t", "\\t");
+    }
+
+
+    private static String formatParseTree(ParseTree tree, Parser parser) {
+        StringBuilder sb = new StringBuilder();
+        buildTreeString(tree, parser, 0, sb);
+        return sb.toString();
+    }
+
+    private static void buildTreeString(ParseTree tree, Parser parser, int indent, StringBuilder sb) {
+        String nodeText = Trees.getNodeText(tree, parser);
+        sb.append("  ".repeat(indent));
+
+        if (tree.getChildCount() == 0) {
+            sb.append(nodeText).append('\n');
+            return;
+        }
+
+        sb.append('(').append(nodeText).append('\n');
+        for (int i = 0; i < tree.getChildCount(); i++) {
+            buildTreeString(tree.getChild(i), parser, indent + 1, sb);
+        }
+        sb.append("  ".repeat(indent)).append(")\n");
     }
 }
