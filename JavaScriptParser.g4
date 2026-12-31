@@ -385,9 +385,7 @@ identifierName
     ;
 
 expressionStatement
-    : {_input.LA(1) != FUNCTION
-       && !(_input.LA(1) == ASYNC && _input.LA(2) == FUNCTION)}?
-      expression SEMICOLON
+    :  expression SEMICOLON
     ;
 
 
