@@ -4,7 +4,7 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
-
+import ast.ASTNode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -98,7 +98,38 @@ public class ParserRunner {
         for (String error : semanticErrors) {
             System.out.println(error);
         }
-    }
+        if (!lexicalErrors.isEmpty() || !semanticErrors.isEmpty()) {
+            return;
+        }
+
+        System.out.println("\n--- AST Test ---");
+
+        ASTBuilder builder = new ASTBuilder();
+
+        JavaScriptParser.ProgramContext program =
+                (JavaScriptParser.ProgramContext) tree;
+
+        List<ASTNode> astNodes = new ArrayList<>();
+
+        for (var statement : program.statement()) {
+
+            ASTNode node = builder.visit(statement);
+
+            if (node != null) {
+                astNodes.add(node);
+                System.out.println(node.prettyPrint(""));
+            }
+        }
+
+        try {
+            ASTVisualizer visualizer = new ASTVisualizer();
+            visualizer.generate(astNodes);
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        }
+
 
     private static boolean isErrorToken(String name) {
         return name.startsWith("INVALID_")

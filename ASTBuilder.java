@@ -381,4 +381,16 @@ public class ASTBuilder
 
         return result.toString();
     }
+    @Override
+    public ASTNode visitExpressionStatement(
+            JavaScriptParser.ExpressionStatementContext ctx) {
+
+        return visit(ctx.expression());
+    }
+    @Override
+    public ASTNode visitParenthesizedExpr(
+            JavaScriptParser.ParenthesizedExprContext ctx) {
+
+        return visit(ctx.expressionList().expression(0));
+    }
 }
