@@ -171,61 +171,78 @@ varStatement
 
 // ===== Control Flow & Blocks =====
 block
-    : LBRACE statement* RBRACE
+    : LBRACE statement* RBRACE # BlockStatement
     ;
+
 ifStatement
-    : IF LPAREN expression RPAREN bodyStatement (ELSE bodyStatement)?
+    : IF LPAREN expression RPAREN bodyStatement (ELSE bodyStatement)? # IfNode
     ;
+
 whileStatement
-    : WHILE LPAREN expression RPAREN bodyStatement
+    : WHILE LPAREN expression RPAREN bodyStatement # WhileNode
     ;
+
 doWhileStatement
-    : DO bodyStatement WHILE LPAREN expression RPAREN SEMICOLON
+    : DO bodyStatement WHILE LPAREN expression RPAREN SEMICOLON # DoWhileNode
     ;
+
 forStatement
-    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expressionList? RPAREN bodyStatement
+    : FOR LPAREN forInit? SEMICOLON expression? SEMICOLON expressionList? RPAREN bodyStatement # ForNode
     ;
+
 forInit
-    : variableDeclarationList
-    | expressionList
+    : variableDeclarationList # ForDeclarationInit
+    | expressionList          # ForExpressionInit
     ;
+
 expressionList
     : expression (COMMA expression)*
     ;
+
 switchStatement
     : SWITCH LPAREN expression RPAREN
-      LBRACE caseClause* (defaultClause caseClause*)? RBRACE
-    ;
-caseClause
-    : CASE expression COLON statement*
-    ;
-defaultClause
-    : DEFAULT COLON statement*
-    ;
-breakStatement
-    : BREAK SEMICOLON
-    ;
-continueStatement
-    : CONTINUE SEMICOLON
-    ;
-tryStatement
-    : TRY block (catchClause finallyClause? | finallyClause)
-    ;
-catchClause
-    : CATCH (LPAREN (bindingIdentifier | bindingPattern) RPAREN)? block
-    ;
-finallyClause
-    : FINALLY block
-    ;
-throwStatement
-    : THROW expression SEMICOLON
-    ;
-emptyStatement
-    : SEMICOLON
+      LBRACE caseClause* (defaultClause caseClause*)? RBRACE # SwitchNode
     ;
 
+caseClause
+    : CASE expression COLON statement* # SwitchCase
+    ;
+
+defaultClause
+    : DEFAULT COLON statement* # DefaultCase
+    ;
+
+breakStatement
+    : BREAK SEMICOLON # BreakNode
+    ;
+
+continueStatement
+    : CONTINUE SEMICOLON # ContinueNode
+    ;
+
+tryStatement
+    : TRY block (catchClause finallyClause? | finallyClause) # TryNode
+    ;
+
+catchClause
+    : CATCH (LPAREN (bindingIdentifier | bindingPattern) RPAREN)? block # CatchNode
+    ;
+
+finallyClause
+    : FINALLY block # FinallyBlock
+    ;
+
+throwStatement
+    : THROW expression SEMICOLON # ThrowNode
+    ;
+
+emptyStatement
+    : SEMICOLON # EmptyNode
+    ;
+
+
 variableStatement
-    : variableDeclarationList SEMICOLON
+    : variableDeclarationList SEMICOLON # VariableStatementNode
     ;
 
 
@@ -385,7 +402,7 @@ identifierName
     ;
 
 expressionStatement
-    :  expression SEMICOLON
+    : expression SEMICOLON # ExprStmtNode
     ;
 
 
@@ -418,7 +435,7 @@ yieldExpression
     ;
 
 returnStatement
-    : RETURN expression? SEMICOLON
+    : RETURN expression? SEMICOLON # ReturnNode
     ;
 
 expression

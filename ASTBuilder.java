@@ -1,9 +1,237 @@
+
 import ast.*;
 import java.util.List;
 import java.util.ArrayList;
+import org.antlr.v4.runtime.ParserRuleContext;
 
 public class ASTBuilder
-        extends JavaScriptParserBaseVisitor<ASTNode> {
+        extends ASTBuilderVisitor {
+
+    private ASTNode build(ParserRuleContext ctx) {
+        ASTNode node = visit(ctx);
+
+        if (node == null) {
+            throw new UnsupportedOperationException(
+                    "No AST node yet for '"
+                            + ctx.getText()
+                            + "' at line "
+                            + ctx.getStart().getLine()
+            );
+        }
+
+        return node;
+    }
+
+    private ASTNode buildOptional(ParserRuleContext ctx) {
+        return ctx == null ? null : build(ctx);
+    }
+
+    private List<ASTNode> buildAll(
+            List<? extends ParserRuleContext> contexts) {
+
+        List<ASTNode> nodes = new ArrayList<>();
+
+        for (ParserRuleContext ctx : contexts) {
+            nodes.add(build(ctx));
+        }
+
+        return nodes;
+    }
+
+    @Override
+    public ASTNode visitBlockStatement(
+            JavaScriptParser.BlockStatementContext ctx) {
+
+        List<ASTNode> statements = buildAll(ctx.statement());
+
+        return new BlockStatement(statements);
+    }
+    @Override
+    public ASTNode visitExprStmtNode(
+            JavaScriptParser.ExprStmtNodeContext ctx) {
+
+        return new ExpressionStatement(build(ctx.expression()));
+    }
+    @Override
+    public ASTNode visitIfNode(
+            JavaScriptParser.IfNodeContext ctx) {
+
+        return new IfStatement(
+                build(ctx.expression()),
+                build(ctx.bodyStatement(0)),
+                buildOptional(ctx.bodyStatement(1))
+        );
+    }
+    @Override
+    public ASTNode visitWhileNode(
+            JavaScriptParser.WhileNodeContext ctx) {
+
+        return new WhileStatement(
+                build(ctx.expression()),
+                build(ctx.bodyStatement())
+        );
+    }
+    // Do While
+    @Override
+    public ASTNode visitDoWhileNode(
+            JavaScriptParser.DoWhileNodeContext ctx) {
+
+        return new DoWhileStatement(
+                build(ctx.bodyStatement()),
+                build(ctx.expression())
+        );
+    }
+
+
+    @Override
+    public ASTNode visitForNode(
+            JavaScriptParser.ForNodeContext ctx) {
+
+        return new ForStatement(
+                buildOptional(ctx.forInit()),
+                buildOptional(ctx.expression()),
+                buildOptional(ctx.expressionList()),
+                build(ctx.bodyStatement())
+        );
+    }
+
+    @Override
+    public ASTNode visitForDeclarationInit(
+            JavaScriptParser.ForDeclarationInitContext ctx) {
+
+        return build(ctx.variableDeclarationList());
+    }
+
+    @Override
+    public ASTNode visitForExpressionInit(
+            JavaScriptParser.ForExpressionInitContext ctx) {
+
+        return build(ctx.expressionList());
+    }
+
+
+    @Override
+    public ASTNode visitSwitchNode(
+            JavaScriptParser.SwitchNodeContext ctx) {
+
+        List<ASTNode> cases = new ArrayList<>();
+
+        for (var child : ctx.children) {
+            if (child instanceof JavaScriptParser.CaseClauseContext) {
+                cases.add(build((JavaScriptParser.CaseClauseContext) child));
+            } else if (child instanceof JavaScriptParser.DefaultClauseContext) {
+                cases.add(build((JavaScriptParser.DefaultClauseContext) child));
+            }
+        }
+
+        return new SwitchStatement(
+                build(ctx.expression()),
+                cases
+        );
+    }
+
+
+    @Override
+    public ASTNode visitSwitchCase(
+            JavaScriptParser.SwitchCaseContext ctx) {
+
+        return new SwitchCase(
+                build(ctx.expression()),
+                buildAll(ctx.statement())
+        );
+    }
+
+
+    @Override
+    public ASTNode visitDefaultCase(
+            JavaScriptParser.DefaultCaseContext ctx) {
+
+        return new SwitchCase(
+                null,
+                buildAll(ctx.statement())
+        );
+    }
+
+
+    @Override
+    public ASTNode visitBreakNode(
+            JavaScriptParser.BreakNodeContext ctx) {
+
+        return new BreakStatement();
+    }
+
+
+    @Override
+    public ASTNode visitContinueNode(
+            JavaScriptParser.ContinueNodeContext ctx) {
+
+        return new ContinueStatement();
+    }
+
+
+    @Override
+    public ASTNode visitEmptyNode(
+            JavaScriptParser.EmptyNodeContext ctx) {
+
+        return new EmptyStatement();
+    }
+
+
+    @Override
+    public ASTNode visitTryNode(
+            JavaScriptParser.TryNodeContext ctx) {
+
+        return new TryStatement(
+                build(ctx.block()),
+                buildOptional(ctx.catchClause()),
+                buildOptional(ctx.finallyClause())
+        );
+    }
+
+
+    @Override
+    public ASTNode visitFinallyBlock(
+            JavaScriptParser.FinallyBlockContext ctx) {
+
+        return build(ctx.block());
+    }
+
+
+    @Override
+    public ASTNode visitCatchNode(
+            JavaScriptParser.CatchNodeContext ctx) {
+
+        ASTNode param = null;
+
+        if (ctx.bindingIdentifier() != null) {
+            param = new Identifier(ctx.bindingIdentifier().getText());
+        } else if (ctx.bindingPattern() != null) {
+            param = build(ctx.bindingPattern());
+        }
+
+        return new CatchClause(
+                param,
+                build(ctx.block())
+        );
+    }
+
+    @Override
+    public ASTNode visitReturnNode(
+            JavaScriptParser.ReturnNodeContext ctx) {
+
+        return new ReturnStatement(
+                buildOptional(ctx.expression())
+        );
+    }
+    @Override
+    public ASTNode visitThrowNode(
+            JavaScriptParser.ThrowNodeContext ctx) {
+
+        return new ThrowStatement(
+                build(ctx.expression())
+        );
+    }
+
 
     @Override
     public ASTNode visitMemberArrayCallExpr(
@@ -191,6 +419,7 @@ public class ASTBuilder
 
         return element;
     }
+
     @Override
     public ASTNode visitArrayLiteral(
             JavaScriptParser.ArrayLiteralContext ctx) {
@@ -251,6 +480,7 @@ public class ASTBuilder
                 key, value, false, true
         );
     }
+
     @Override
     public ASTNode visitPropertyName(
             JavaScriptParser.PropertyNameContext ctx) {
@@ -270,6 +500,7 @@ public class ASTBuilder
         // String property name
         return visit(ctx.STRING());
     }
+
     @Override
     public ASTNode visitObjectLiteral(
             JavaScriptParser.ObjectLiteralContext ctx) {
@@ -284,6 +515,7 @@ public class ASTBuilder
 
         return new ObjectExpression(properties);
     }
+
     @Override
     public ASTNode visitNewExpression(
             JavaScriptParser.NewExpressionContext ctx) {
@@ -295,6 +527,7 @@ public class ASTBuilder
 
         return new NewExpression(callee, arguments);
     }
+
     @Override
     public ASTNode visitNewTarget(
             JavaScriptParser.NewTargetContext ctx) {
@@ -323,6 +556,7 @@ public class ASTBuilder
 
         return target;
     }
+
     @Override
     public ASTNode visitTemplateLiteral(
             JavaScriptParser.TemplateLiteralContext ctx) {
@@ -356,6 +590,7 @@ public class ASTBuilder
 
         return new TemplateLiteral(quasis, expressions);
     }
+
     private String cookTemplate(String raw) {
         StringBuilder result = new StringBuilder();
 
@@ -381,16 +616,41 @@ public class ASTBuilder
 
         return result.toString();
     }
-    @Override
-    public ASTNode visitExpressionStatement(
-            JavaScriptParser.ExpressionStatementContext ctx) {
 
-        return visit(ctx.expression());
+    @Override
+    public ASTNode visitIdentifierName(JavaScriptParser.IdentifierNameContext ctx) {
+        return new Identifier(ctx.getText());
     }
     @Override
-    public ASTNode visitParenthesizedExpr(
-            JavaScriptParser.ParenthesizedExprContext ctx) {
+    public ASTNode visitVariableStatementNode(JavaScriptParser.VariableStatementNodeContext ctx) {
+        return build(ctx.variableDeclarationList());
+    }
 
-        return visit(ctx.expressionList().expression(0));
+    @Override
+    public ASTNode visitVariableDeclarationList(JavaScriptParser.VariableDeclarationListContext ctx) {
+        List<ASTNode> declarations = buildAll(ctx.variableDeclarator());
+        declarations.addAll(buildAll(ctx.constVariableDeclarator()));
+        return new VariableDeclaration(ctx.getStart().getText(), declarations);
+    }
+
+    @Override
+    public ASTNode visitVariableDeclarator(JavaScriptParser.VariableDeclaratorContext ctx) {
+        ASTNode id = ctx.bindingIdentifier() != null
+                ? new Identifier(ctx.bindingIdentifier().getText())
+                : build(ctx.bindingPattern());
+        return new VariableDeclarator(id, buildOptional(ctx.expression()));
+    }
+
+    @Override
+    public ASTNode visitConstVariableDeclarator(JavaScriptParser.ConstVariableDeclaratorContext ctx) {
+        ASTNode id = ctx.bindingIdentifier() != null
+                ? new Identifier(ctx.bindingIdentifier().getText())
+                : build(ctx.bindingPattern());
+        return new VariableDeclarator(id, build(ctx.expression()));
+    }
+
+    @Override
+    public ASTNode visitVarStatement(JavaScriptParser.VarStatementContext ctx) {
+        return new VariableDeclaration("var", buildAll(ctx.variableDeclarator()));
     }
 }

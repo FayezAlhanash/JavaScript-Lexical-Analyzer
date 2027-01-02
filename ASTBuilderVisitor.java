@@ -431,9 +431,11 @@ public class ASTBuilderVisitor
     public ASTNode visitLiteral(
             JavaScriptParser.LiteralContext ctx) {
 
-        int value = Integer.parseInt(ctx.getText());
+        if (ctx.templateLiteral() != null) {
+            return visit(ctx.templateLiteral());
+        }
 
-        return new Literal(value);
+        return new Literal(ctx.getText());
     }
 
     @Override

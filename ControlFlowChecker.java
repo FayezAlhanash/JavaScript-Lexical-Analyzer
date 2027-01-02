@@ -1,3 +1,4 @@
+
 import org.antlr.v4.runtime.Token;
 
 import java.util.ArrayDeque;
@@ -24,7 +25,8 @@ public class ControlFlowChecker extends JavaScriptParserBaseListener {
         frames.push(new Frame(false)); // المستوى العام للبرنامج
     }
 
-    // ---------- التوابع: سياق جديد ----------
+
+
     @Override
     public void enterFunctionDeclaration(JavaScriptParser.FunctionDeclarationContext ctx) {
         frames.push(new Frame(true));
@@ -55,67 +57,73 @@ public class ControlFlowChecker extends JavaScriptParserBaseListener {
         frames.pop();
     }
 
-    // ---------- الحلقات و switch ----------
+
+
     @Override
-    public void enterWhileStatement(JavaScriptParser.WhileStatementContext ctx) {
+    public void enterWhileNode(JavaScriptParser.WhileNodeContext ctx) {
         frames.peek().loops++;
     }
 
     @Override
-    public void exitWhileStatement(JavaScriptParser.WhileStatementContext ctx) {
+    public void exitWhileNode(JavaScriptParser.WhileNodeContext ctx) {
         frames.peek().loops--;
     }
 
     @Override
-    public void enterDoWhileStatement(JavaScriptParser.DoWhileStatementContext ctx) {
+    public void enterDoWhileNode(JavaScriptParser.DoWhileNodeContext ctx) {
         frames.peek().loops++;
     }
 
     @Override
-    public void exitDoWhileStatement(JavaScriptParser.DoWhileStatementContext ctx) {
+    public void exitDoWhileNode(JavaScriptParser.DoWhileNodeContext ctx) {
         frames.peek().loops--;
     }
 
     @Override
-    public void enterForStatement(JavaScriptParser.ForStatementContext ctx) {
+    public void enterForNode(JavaScriptParser.ForNodeContext ctx) {
         frames.peek().loops++;
     }
 
     @Override
-    public void exitForStatement(JavaScriptParser.ForStatementContext ctx) {
+    public void exitForNode(JavaScriptParser.ForNodeContext ctx) {
         frames.peek().loops--;
     }
 
     @Override
-    public void enterSwitchStatement(JavaScriptParser.SwitchStatementContext ctx) {
+    public void enterSwitchNode(JavaScriptParser.SwitchNodeContext ctx) {
         frames.peek().switches++;
     }
 
     @Override
-    public void exitSwitchStatement(JavaScriptParser.SwitchStatementContext ctx) {
+    public void exitSwitchNode(JavaScriptParser.SwitchNodeContext ctx) {
         frames.peek().switches--;
     }
 
-    // ---------- التحقق ----------
+
+
     @Override
-    public void enterBreakStatement(JavaScriptParser.BreakStatementContext ctx) {
+    public void enterBreakNode(JavaScriptParser.BreakNodeContext ctx) {
         Frame f = frames.peek();
+
         if (f.loops == 0 && f.switches == 0) {
-            report(ctx.getStart(), "'break' is only valid inside a loop or a switch statement");
+            report(ctx.getStart(),
+                    "'break' is only valid inside a loop or a switch statement");
         }
     }
 
     @Override
-    public void enterContinueStatement(JavaScriptParser.ContinueStatementContext ctx) {
+    public void enterContinueNode(JavaScriptParser.ContinueNodeContext ctx) {
         if (frames.peek().loops == 0) {
-            report(ctx.getStart(), "'continue' is only valid inside a loop");
+            report(ctx.getStart(),
+                    "'continue' is only valid inside a loop");
         }
     }
 
     @Override
-    public void enterReturnStatement(JavaScriptParser.ReturnStatementContext ctx) {
+    public void enterReturnNode(JavaScriptParser.ReturnNodeContext ctx) {
         if (!frames.peek().inFunction) {
-            report(ctx.getStart(), "'return' is only valid inside a function");
+            report(ctx.getStart(),
+                    "'return' is only valid inside a function");
         }
     }
 

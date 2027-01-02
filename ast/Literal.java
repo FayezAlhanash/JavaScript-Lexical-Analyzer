@@ -2,9 +2,9 @@ package ast;
 
 public class Literal extends ASTNode {
 
-    private final int value;
+    private final String value;
 
-    public Literal(int value) {
+    public Literal(String value) {
         this.value = value;
     }
 
